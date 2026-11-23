@@ -365,24 +365,29 @@ pub fn accel_fs_of(r: AccelRange) -> Int
         AccelRange4g  => 2
         AccelRange8g  => 3
 
-// The gyroscope range a CTRL2_G byte selects: 00 ±250, 01 ±500, 10 ±1000,
-// 11 ±2000 dps.  With FS_125 set the range is ±125 dps, which `GyroRange`
-// has no value for; the narrowest value that holds it, ±250 dps, is
-// answered.
+// The gyroscope range a CTRL2_G byte selects: with FS_125 set ±125 dps,
+// whatever FS_G holds, and otherwise 00 ±250, 01 ±500, 10 ±1000 and
+// 11 ±2000 dps.
 pub fn gyro_range_of(ctrl2: Int) -> GyroRange
+    if (ctrl2 & FS_125) != 0
+        return GyroRange125dps
     match (ctrl2 >> 2) & 3
         0 => GyroRange250dps
         1 => GyroRange500dps
         2 => GyroRange1000dps
         _ => GyroRange2000dps
 
-// The FS_G code for a range.
+// The FS_G code for a range, 0 for ±125 dps, which FS_125 selects, and -1
+// for the four ranges the part does not have: ±15.625, ±31.25, ±62.5 and
+// ±4000 dps.
 pub fn gyro_fs_of(r: GyroRange) -> Int
     match r
+        GyroRange125dps  => 0
         GyroRange250dps  => 0
         GyroRange500dps  => 1
         GyroRange1000dps => 2
         GyroRange2000dps => 3
+        _                => -1
 
 // The accelerometer step in micro-g per count (Table 2).
 pub fn ug_per_count(ctrl1: Int) -> Int
@@ -393,15 +398,12 @@ pub fn ug_per_count(ctrl1: Int) -> Int
         AccelRange16g => 488
 
 // The gyroscope step in micro-degrees per second per count (Table 2),
-// 4375 for ±125 dps.
+// 4375 for ±125 dps and 8750 for ±250, doubling with each FS_G code up to
+// 70000 for ±2000.
 pub fn udps_per_count(ctrl2: Int) -> Int
     if (ctrl2 & FS_125) != 0
         return 4375
-    match gyro_range_of(ctrl2)
-        GyroRange250dps  => 8750
-        GyroRange500dps  => 17500
-        GyroRange1000dps => 35000
-        GyroRange2000dps => 70000
+    8750 << ((ctrl2 >> 2) & 3)
 
 // The signed 16-bit count at `i` of `b`, low byte first.
 fn s16_at(b: DevBytes, i: Int) -> Int
@@ -535,17 +537,24 @@ pub fn accel_range_read<P: Lsm6dsoPort>(p: P) -> AccelRange [hw]
 pub fn accel_range_write<P: Lsm6dsoPort>(p: P, r: AccelRange) -> Bool [hw]
     reg_update(p, CTRL1_XL, FS_MASK, accel_fs_of(r) << 2)
 
-// The gyroscope range; ±250 dps for ±125 dps, and when the part does not
-// answer.
+// The gyroscope range; ±250 dps when the part does not answer.
 pub fn gyro_range_read<P: Lsm6dsoPort>(p: P) -> GyroRange [hw]
     gyro_range_of(reg_read(p, CTRL2_G) ?? 0)
 
-// Sets the gyroscope range, leaving ±125 dps: whether the part took it.
+// Sets the gyroscope range, ±125 dps through FS_125 and the others through
+// FS_G with FS_125 clear: whether the part took it.  A range the part does
+// not have is refused without a bus access.
 pub fn gyro_range_write<P: Lsm6dsoPort>(p: P, r: GyroRange) -> Bool [hw]
-    reg_update(p, CTRL2_G, FS_MASK | FS_125, gyro_fs_of(r) << 2)
+    let code = gyro_fs_of(r)
+    if code < 0
+        return false
+    if r == GyroRange125dps
+        return gyro_range_write_125(p)
+    reg_update(p, CTRL2_G, FS_MASK | FS_125, code << 2)
 
-// Sets the gyroscope to ±125 dps, which `GyroRange` has no value for:
-// whether the part took it.  The readings are converted at 125 dps.
+// Sets the gyroscope to ±125 dps, the same as `gyro_range_write` with
+// `GyroRange125dps`: whether the part took it.  The readings are
+// converted at 125 dps.
 pub fn gyro_range_write_125<P: Lsm6dsoPort>(p: P) -> Bool [hw]
     reg_update(p, CTRL2_G, FS_125, FS_125)
 
@@ -1026,8 +1035,11 @@ impl Lsm6dso
     fn gyro_set_125dps(self) -> Bool [hw]
         gyro_range_write_125(self)
 
-    // The power modes of the two sensors.
-    fn accel_mode(self) -> Lsm6dsoMode [hw]
+    // The power modes of the two sensors.  The accelerometer's is
+    // `accel_power_mode`, not `accel_mode`, which `Accelerometer` names for
+    // its own `?AccelMode`.
+    // workaround(an-inherent-method-that-shadows-a-trait-default-method-with-another-return-type-emits-invalid-ir): a call of an inherent `accel_mode` beside the trait's default method of that name does not compile.
+    fn accel_power_mode(self) -> Lsm6dsoMode [hw]
         accel_mode_read(self)
 
     fn set_accel_mode(self, m: Lsm6dsoMode) -> Bool [hw]
@@ -1195,8 +1207,11 @@ impl Lsm6dsoSpi
     fn gyro_set_125dps(self) -> Bool [hw]
         gyro_range_write_125(self)
 
-    // The power modes of the two sensors.
-    fn accel_mode(self) -> Lsm6dsoMode [hw]
+    // The power modes of the two sensors.  The accelerometer's is
+    // `accel_power_mode`, not `accel_mode`, which `Accelerometer` names for
+    // its own `?AccelMode`.
+    // workaround(an-inherent-method-that-shadows-a-trait-default-method-with-another-return-type-emits-invalid-ir): a call of an inherent `accel_mode` beside the trait's default method of that name does not compile.
+    fn accel_power_mode(self) -> Lsm6dsoMode [hw]
         accel_mode_read(self)
 
     fn set_accel_mode(self, m: Lsm6dsoMode) -> Bool [hw]

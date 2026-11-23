@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 — 2026-11-23
+
+The package asks for embedded-hal-nv ^0.4.0 (was ^0.3.2) and devices-nv ^0.4.0 (was ^0.3.2), the minor of both trait packages that the other drivers and the board packages ask for, so one version of each serves a program that takes this package beside any of them.  Under the older ranges, a program that named this package and a driver on 0.4 stopped with "no version of 'embedded-hal-nv' satisfies every requirement".
+
+The minor moves because devices-nv 0.4.0's `GyroRange` has a value for the part's ±125 dps range, and the driver answers for it.
+
+- `gyro_range_of` answers `GyroRange125dps` when FS_125 is set, whatever FS_G holds; it answered `GyroRange250dps`, or the range FS_G names.  `gyro_range` and `gyro_range_read` follow.
+- `gyro_fs_of` answers 0 for `GyroRange125dps` and -1 for the four ranges the part does not have, `GyroRange15dps`, `GyroRange31dps`, `GyroRange62dps` and `GyroRange4000dps`.  `gyro_range_write` and the trait's `gyro_set_range` set FS_125 for ±125 dps and refuse those four without a bus access; `gyro_range_write_125` is `gyro_range_write` with `GyroRange125dps`.
+- `udps_per_count` takes the step of the other four ranges from FS_G, 8750 micro-degrees per second for ±250 dps and a doubling per code, in place of a `match` on the range.
+- The inherent `accel_mode` of `Lsm6dso` and `Lsm6dsoSpi`, which answers the power mode, is `accel_power_mode`.  devices-nv 0.4.0's `Accelerometer` has a method `accel_mode` of another type, and a call of the inherent method beside it does not compile with the 0.26.1 toolchain (bugs/codegen-llvm/an-inherent-method-that-shadows-a-trait-default-method-with-another-return-type-emits-invalid-ir.md).  `set_accel_mode`, `gyro_mode` and `set_gyro_mode` keep their names.
+
+The device program builds for the boards its README names, flash nrf52840-dk 27,368 B before and 27,232 B after; nrf54lm20-dk 28,448 B before and 28,308 B after; frdm-mcxn947 29,096 B before and 29,004 B after; nrf52-qemu 15,508 B before and 15,516 B after.
+
 ## 0.1.0
 
 The first release: a driver for ST's LSM6DSO six-axis inertial module on an

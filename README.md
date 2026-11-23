@@ -324,10 +324,10 @@ a count is not the full scale over 2^15 (Table 2).
 The accelerometer's full-scale code is not in ascending order: 00, 01, 10
 and 11 are ±2, ±16, ±4 and ±8 g (Table 45), while XL_FS_MODE in CTRL8_XL is
 clear, which it is after a reset and which the driver keeps.  The
-gyroscope has the ±125 dps bit besides.  `GyroRange` has no value for
-±125 dps, so `gyro_set_125dps` sets it, `gyro_range` then answers
-`GyroRange250dps`, the narrowest value of the trait that holds it, and the
-readings are converted at 125 dps.
+gyroscope has the ±125 dps bit besides, which `GyroRange125dps` selects:
+`gyro_set_range` sets it, `gyro_range` answers it with the bit set, and the
+readings are converted at 125 dps.  The ranges below ±125 dps and ±4000 dps
+are not the part's, and `gyro_set_range` refuses them without a bus access.
 
 Each sensor samples at a rate set by four bits.
 
@@ -388,7 +388,7 @@ and the wiring, as a board's device table builds it.  Both implement
 | `accel_range()`, `accel_set_range(r)`, `gyro_range()`, `gyro_set_range(r)` | the full scales, changed without touching the other bits of the register |
 | `accel_rate_hz()`, `accel_set_rate_hz(hz)`, `gyro_rate_hz()`, `gyro_set_rate_hz(hz)` | the rates in whole hertz, and the slowest rate at or above `hz`; 0 powers the sensor down |
 | `accel_rate_mhz()`, `set_accel_rate_mhz(mhz)`, `gyro_rate_mhz()`, `set_gyro_rate_mhz(mhz)` | the same in thousandths of a hertz, which has 1.6 Hz and 12.5 Hz exactly |
-| `accel_mode()`, `set_accel_mode(m)`, `gyro_mode()`, `set_gyro_mode(m)` | the power modes |
+| `accel_power_mode()`, `set_accel_mode(m)`, `gyro_mode()`, `set_gyro_mode(m)` | the power modes |
 | `temp_read()` | `Thermometer`: the die temperature |
 | `device_id()` | `Identifiable`: WHO_AM_I, 0x6C |
 | `fifo_begin(n, with_gyro)`, `fifo_end()` | turn the FIFO on in continuous mode with the watermark at `n` words, and off |

@@ -730,8 +730,20 @@ fn test_the_gyroscope_range_codes_and_the_125_dps_bit() [io, hw]
     test.assert_eq(lsm6dso.gyro_fs_of(GyroRange500dps), 1)
     test.assert_eq(lsm6dso.gyro_fs_of(GyroRange1000dps), 2)
     test.assert_eq(lsm6dso.gyro_fs_of(GyroRange2000dps), 3)
-    // FS_125 set: ±125 dps, which the trait reports as its narrowest.
-    test.assert(lsm6dso.gyro_range_of(0x02) == GyroRange250dps)
+    // FS_125 set: ±125 dps, whatever FS_G holds.
+    test.assert(lsm6dso.gyro_range_of(0x02) == GyroRange125dps)
+    test.assert(lsm6dso.gyro_range_of(0x0A) == GyroRange125dps)
+    test.assert_eq(lsm6dso.gyro_fs_of(GyroRange125dps), 0)
+    // The ranges the part does not have have no code.
+    test.assert_eq(lsm6dso.gyro_fs_of(GyroRange15dps), -1)
+    test.assert_eq(lsm6dso.gyro_fs_of(GyroRange31dps), -1)
+    test.assert_eq(lsm6dso.gyro_fs_of(GyroRange62dps), -1)
+    test.assert_eq(lsm6dso.gyro_fs_of(GyroRange4000dps), -1)
+    test.assert_eq(lsm6dso.udps_per_count(0x02), 4375)
+    test.assert_eq(lsm6dso.udps_per_count(0x00), 8750)
+    test.assert_eq(lsm6dso.udps_per_count(0x04), 17500)
+    test.assert_eq(lsm6dso.udps_per_count(0x08), 35000)
+    test.assert_eq(lsm6dso.udps_per_count(0x0C), 70000)
 
 @test
 fn test_the_steps_are_table_2s() [io, hw]
@@ -962,12 +974,18 @@ fn test_the_125_dps_range_is_set_and_a_normal_range_leaves_it() [io, hw]
     c.regs.insert(0x11, 0x48)
     test.assert(lsm6dso.gyro_range_write_125(d))
     test.assert_eq(reg_of(c, 0x11), 0x4A)
-    test.assert(lsm6dso.gyro_range_read(d) == GyroRange1000dps)
+    test.assert(lsm6dso.gyro_range_read(d) == GyroRange125dps)
     put_gyro(c, 1000, 0, 0)
     test.assert_eq(gx_of(lsm6dso.gyro_read_of(d)), 4375)
     test.assert(lsm6dso.gyro_range_write(d, GyroRange250dps))
     test.assert_eq(reg_of(c, 0x11), 0x40)
     test.assert_eq(gx_of(lsm6dso.gyro_read_of(d)), 8750)
+    // The trait's value for 125 dps sets the bit, and a range the part
+    // does not have is refused with the register as it was.
+    test.assert(lsm6dso.gyro_range_write(d, GyroRange125dps))
+    test.assert_eq(reg_of(c, 0x11), 0x42)
+    test.assert(not lsm6dso.gyro_range_write(d, GyroRange62dps))
+    test.assert_eq(reg_of(c, 0x11), 0x42)
 
 @test
 fn test_the_range_setters_answer_false_for_a_silent_part() [io, hw]
@@ -1627,7 +1645,7 @@ fn test_the_i2c_type_over_absent_hardware() [io, hw]
     test.assert_eq(p.gyro_rate_mhz(), -1)
     test.assert_eq(p.set_gyro_rate_mhz(104000), -1)
     test.assert(not p.gyro_set_125dps())
-    test.assert(p.accel_mode() == Lsm6dsoMode.Lsm6dsoHighPerf)
+    test.assert(p.accel_power_mode() == Lsm6dsoMode.Lsm6dsoHighPerf)
     test.assert(not p.set_accel_mode(Lsm6dsoMode.Lsm6dsoLowPower))
     test.assert(p.gyro_mode() == Lsm6dsoMode.Lsm6dsoHighPerf)
     test.assert(not p.set_gyro_mode(Lsm6dsoMode.Lsm6dsoLowPower))
@@ -1674,7 +1692,7 @@ fn test_the_spi_type_over_absent_hardware() [io, hw]
     test.assert_eq(p.gyro_rate_mhz(), -1)
     test.assert_eq(p.set_gyro_rate_mhz(104000), -1)
     test.assert(not p.gyro_set_125dps())
-    test.assert(p.accel_mode() == Lsm6dsoMode.Lsm6dsoHighPerf)
+    test.assert(p.accel_power_mode() == Lsm6dsoMode.Lsm6dsoHighPerf)
     test.assert(not p.set_accel_mode(Lsm6dsoMode.Lsm6dsoLowPower))
     test.assert(p.gyro_mode() == Lsm6dsoMode.Lsm6dsoHighPerf)
     test.assert(not p.set_gyro_mode(Lsm6dsoMode.Lsm6dsoLowPower))

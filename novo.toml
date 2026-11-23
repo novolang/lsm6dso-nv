@@ -1,6 +1,6 @@
 [package]
 name        = "lsm6dso-nv"
-version     = "0.1.0"
+version     = "0.2.0"
 description = "A driver for ST's LSM6DSO six-axis inertial module on an I2C or an SPI bus: the acceleration in milli-g and the rate of turn in milli-degrees per second at the range and rate set, the output data rates and the high-performance and low-power modes, the data-ready pins, the FIFO in continuous mode as an option, the temperature, the self-tests and WHO_AM_I, as devices-nv's Accelerometer, Gyroscope, Imu, Thermometer and Identifiable; and, for the LSM6DSOX, the register banks, the machine learning core and the finite state machine, a loader for the configuration files of ST's tools (the register writes of a .ucf file) and a reader for the .ucf text."
 license     = "Apache-2.0"
 stability   = "experimental"
@@ -23,8 +23,8 @@ tier = "embedded"
 [dependencies]
 # The board's I2C bus, SPI bus and GPIO handles, and the I2cBus, SpiBus
 # and GpioOut traits they implement.
-embedded-hal-nv = "^0.3.2"
+embedded-hal-nv = "^0.4.0"
 # The wiring record a board's device table hands `attach`, the register
 # helpers, and the Accelerometer, Gyroscope, Imu, Thermometer and
 # Identifiable traits.
-devices-nv      = "^0.3.2"
+devices-nv      = "^0.4.0"

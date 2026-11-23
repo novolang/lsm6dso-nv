@@ -39,8 +39,8 @@ build() {
     echo
     echo '[dependencies]'
     echo "lsm6dso-nv      = { path = \"$PKG\" }"
-    echo 'devices-nv      = "^0.3.2"'
-    echo 'embedded-hal-nv = "^0.3.2"'
+    echo 'devices-nv      = "^0.4.0"'
+    echo 'embedded-hal-nv = "^0.4.0"'
     if [ "$asset" = yes ]; then
       cp "$PKG/tests/data/lsm6dsox_activity_recognition_for_mobile.ucf" "$dir/data/activity.ucf"
       echo
