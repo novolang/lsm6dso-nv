@@ -367,7 +367,7 @@ which `begin` sets again, and neither bus has an increment bit of its own.
 
 | Module | What is in it |
 |---|---|
-| `lsm6dso` | The types `Lsm6dso` (I2C) and `Lsm6dsoSpi` (SPI), `Lsm6dsoMode`, the trait `Lsm6dsoPort`, the bus framing, the register access, the conversions, the rates and power modes, the FIFO, the self-tests and the bring-up |
+| `lsm6dso` | The types `Lsm6dso` (I2C) and `Lsm6dsoSpi` (SPI), `Lsm6dsoMode`, the trait `Lsm6dsoPort` over devices-nv's `RegPort`, the bus framing, the register access, the conversions, the rates and power modes, the FIFO, the self-tests and the bring-up |
 | `lsm6dsox` | The register banks, the machine learning core, the finite state machine, the loader of a configuration, and the types `Lsm6dsox` and `Lsm6dsoxSpi` that declare the part an LSM6DSOX |
 | `lsm6dsox_ucf` | The reader of the `.ucf` text of ST's tools, and the finder of the class names in its comments |
 | `lsm6dsox_host` | For a computer: the list of register writes of a `.ucf` file, and the list back as text |
@@ -410,7 +410,7 @@ supported, and the DSOX's machine learning core is loaded and read with the
 functions described under "The LSM6DSOX".
 
 A program that holds its own bus, or a test with a double of the part,
-implements `Lsm6dsoPort` over its bus and calls the module's functions,
+implements devices-nv's `RegPort` (`read_regs` and `write_reg`; the register reads and read-modify-writes, `port.read_reg(reg)` and `port.update_reg_verified(reg, mask, bits)`, are its methods) and `Lsm6dsoPort` over its bus and calls the module's functions,
 which take the port: `lsm6dso.imu_read_of(port)`, `lsm6dso.start(port)`.
 The framing of each bus is `i2c_read_into`, `i2c_write`, `spi_read_into`
 and `spi_write`, generic over `I2cBus` and `SpiBus`.

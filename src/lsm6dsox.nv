@@ -124,12 +124,12 @@ pub const BANK_EMBEDDED = 2
 pub fn bank_set<P: Lsm6dsoPort>(p: P, bank: Int) -> Bool [hw]
     if bank < BANK_USER or bank > BANK_EMBEDDED
         return false
-    lsm6dso.reg_update(p, FUNC_CFG_ACCESS, ACCESS_MASK, bank << 6)
+    p.update_reg_verified(FUNC_CFG_ACCESS, ACCESS_MASK, bank << 6)
 
 // The bank in use, a `BANK_` value, or -1 when the part did not answer or
 // the bits are 11.
 pub fn bank_get<P: Lsm6dsoPort>(p: P) -> Int [hw]
-    let Some(v) = lsm6dso.reg_read(p, FUNC_CFG_ACCESS) else return -1
+    let Some(v) = p.read_reg(FUNC_CFG_ACCESS) else return -1
     let b = (v >> 6) & 3
     if b == 3
         return -1
@@ -157,7 +157,7 @@ pub fn emb_read<P: Lsm6dsoPort>(p: P, reg: Int, n: Int, var dst: DevBytes) -> Bo
 pub fn emb_write<P: Lsm6dsoPort>(p: P, reg: Int, v: Int) -> Bool [hw]
     var ok = bank_set(p, BANK_EMBEDDED)
     if ok
-        ok = lsm6dso.reg_write(p, reg, v)
+        ok = p.write_reg_verified(reg, v)
     bank_leave(p, ok)
 
 // Sets the bits of `mask` in a register of the embedded functions bank to
@@ -165,7 +165,7 @@ pub fn emb_write<P: Lsm6dsoPort>(p: P, reg: Int, v: Int) -> Bool [hw]
 pub fn emb_update<P: Lsm6dsoPort>(p: P, reg: Int, mask: Int, v: Int) -> Bool [hw]
     var ok = bank_set(p, BANK_EMBEDDED)
     if ok
-        ok = lsm6dso.reg_update(p, reg, mask, v)
+        ok = p.update_reg_verified(reg, mask, v)
     bank_leave(p, ok)
 
 // ── The rates ────────────────────────────────────────────────────────
@@ -232,14 +232,14 @@ pub fn mlc_odr_read<P: Lsm6dsoPort>(p: P) -> Int [hw]
 pub fn fsm_enable<P: Lsm6dsoPort>(p: P, mask: Int) -> Bool [hw]
     var ok = bank_set(p, BANK_EMBEDDED)
     if ok
-        ok = lsm6dso.reg_write(p, FSM_ENABLE_A, mask & 0xFF)
+        ok = p.write_reg_verified(FSM_ENABLE_A, mask & 0xFF)
     if ok
-        ok = lsm6dso.reg_write(p, FSM_ENABLE_A + 1, (mask >> 8) & 0xFF)
+        ok = p.write_reg_verified(FSM_ENABLE_A + 1, (mask >> 8) & 0xFF)
     if ok
         var on = 0
         if (mask & 0xFFFF) != 0
             on = EN_B_FSM
-        ok = lsm6dso.reg_update(p, EMB_FUNC_EN_B, EN_B_FSM, on)
+        ok = p.update_reg_verified(EMB_FUNC_EN_B, EN_B_FSM, on)
     bank_leave(p, ok)
 
 // The programs that are enabled, as the mask of `fsm_enable`, or -1.
@@ -294,9 +294,9 @@ pub fn fsm_route_int<P: Lsm6dsoPort>(p: P, pin: Int, mask: Int) -> Bool [hw]
         reg = FSM_INT2_A
     var ok = bank_set(p, BANK_EMBEDDED)
     if ok
-        ok = lsm6dso.reg_write(p, reg, mask & 0xFF)
+        ok = p.write_reg_verified(reg, mask & 0xFF)
     if ok
-        ok = lsm6dso.reg_write(p, reg + 1, (mask >> 8) & 0xFF)
+        ok = p.write_reg_verified(reg + 1, (mask >> 8) & 0xFF)
     ok = bank_leave(p, ok)
     if ok and (mask & 0xFFFF) != 0
         ok = emb_pin(p, pin, true)
@@ -346,7 +346,7 @@ pub fn mlc_out<P: Lsm6dsoPort>(p: P, n: Int) -> Int [hw]
 // The trees whose output changed, MLC_STATUS_MAINPAGE as a mask with bit 0
 // for the tree MLC0, or -1.  The register is in the user bank.
 pub fn mlc_status<P: Lsm6dsoPort>(p: P) -> Int [hw]
-    lsm6dso.reg_read(p, MLC_STATUS_MAIN) ?? -1
+    p.read_reg(MLC_STATUS_MAIN) ?? -1
 
 // Routes the interrupt of the trees in `mask`, bit 0 for MLC0, to the pin
 // `pin`, 1 or 2: MLC_INT1 or MLC_INT2, and the pin's INT_EMB_FUNC bit when
@@ -375,7 +375,7 @@ pub fn emb_pin<P: Lsm6dsoPort>(p: P, pin: Int, on: Bool) -> Bool [hw]
     var v = 0
     if on
         v = MD_EMB_FUNC
-    lsm6dso.reg_update(p, reg, MD_EMB_FUNC, v)
+    p.update_reg_verified(reg, MD_EMB_FUNC, v)
 
 // ── Loading a configuration ──────────────────────────────────────────
 

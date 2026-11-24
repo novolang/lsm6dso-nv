@@ -13,7 +13,7 @@
 
 use std.test
 use embedded_hal.{ BoardI2c, BoardSpi, BoardGpio, I2cBus, GpioOut }
-use dev_bus.{ DeviceWiring, DevBytes }
+use dev_bus.{ DeviceWiring, DevBytes, RegPort }
 use lsm6dso
 use lsm6dso.{ Lsm6dso, Lsm6dsoSpi, Lsm6dsoPort }
 use lsm6dsox
@@ -166,11 +166,7 @@ struct Dut
     pins: FakePins
     w: DeviceWiring
 
-impl Lsm6dsoPort for Dut
-    @tier(app)
-    fn setup(self) -> Bool [hw]
-        lsm6dso.i2c_setup(self.bus, self.pins, self.w)
-
+impl RegPort for Dut
     @tier(app)
     fn read_regs(self, reg: Int, n: Int, var dst: DevBytes) -> Bool [hw]
         lsm6dso.i2c_read_into(self.bus, self.w, reg, n, var dst)
@@ -178,6 +174,11 @@ impl Lsm6dsoPort for Dut
     @tier(app)
     fn write_reg(self, reg: Int, v: Int) -> Bool [hw]
         lsm6dso.i2c_write(self.bus, self.w, reg, v)
+
+impl Lsm6dsoPort for Dut
+    @tier(app)
+    fn setup(self) -> Bool [hw]
+        lsm6dso.i2c_setup(self.bus, self.pins, self.w)
 
     @tier(app)
     fn irq_level(self) -> Int [hw]
