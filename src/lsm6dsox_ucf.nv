@@ -44,16 +44,6 @@ pub const UCF_BAD = -2
 fn at(text: Str, i: Int) -> Int
     str.byte_at_or(text, i, -1)
 
-// The value of a hexadecimal digit, or -1.
-fn hex_of(c: Int) -> Int
-    if c >= 48 and c <= 57
-        return c - 48
-    if c >= 65 and c <= 70
-        return c - 55
-    if c >= 97 and c <= 102
-        return c - 87
-    -1
-
 // Whether `c` is a space, a tab or a carriage return.
 fn blank(c: Int) -> Bool
     c == 32 or c == 9 or c == 13
@@ -81,8 +71,8 @@ fn line_end(text: Str, i: Int) -> Int
 
 // The byte that two hexadecimal digits at `i` spell, or -1.
 fn hex_byte(text: Str, i: Int) -> Int
-    let h = hex_of(at(text, i))
-    let l = hex_of(at(text, i + 1))
+    let h = ascii.hex_value(at(text, i))
+    let l = ascii.hex_value(at(text, i + 1))
     if h < 0 or l < 0
         return -1
     h * 16 + l

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — 2026-11-30
+
+### Changed
+
+- `lsm6dsox_ucf` reads a hexadecimal digit with `ascii.hex_value` in place of its private `hex_of`, 10 lines.  No signature or answer of the package changed.
+- The toolchain floor is 0.26.7, the release whose `ascii` calls are admitted in a library that sets the embedded tier.
+
 ## 0.3.0 — 2026-11-24
 
 The register reads and writes, and the bus set-up, are devices-nv's `RegPort` and `wiring_*` functions, and `Lsm6dsoPort` is smaller by them.  The release depends on devices-nv 0.4.1.
